@@ -6,13 +6,11 @@ const ARROW:=preload("res://campaign/ch00/props/arrow_goblin.glb")
 const TOP:=Vector3(0,.71,.22)
 const BOTTOM:=Vector3(0,-.71,.22)
 const REST:=Vector3(0,0,.22)
-static var stave_mesh:ArrayMesh
 var thread:Array[MeshInstance3D]=[]
 var arrow:Node3D
 
 func _ready()->void:
-	if not stave_mesh:stave_mesh=_build_stave()
-	var shape:=MeshInstance3D.new();shape.mesh=stave_mesh;add_child(shape)
+	var shape:=MeshInstance3D.new();shape.mesh=_build_stave();add_child(shape)
 	var cord:=CylinderMesh.new()
 	cord.height=1.;cord.radial_segments=5;cord.rings=0;cord.top_radius=.005;cord.bottom_radius=.005
 	var flax:=StandardMaterial3D.new();flax.albedo_color=Color("#b09d74");cord.material=flax
