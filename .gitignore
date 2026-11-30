@@ -1,0 +1,33 @@
+# Source is public. Resources generated from a local game installation stay local.
+/GodotPrototype/**
+!/GodotPrototype/**/
+!/GodotPrototype/**/*.gd
+!/GodotPrototype/**/*.gd.uid
+!/GodotPrototype/**/*.gdshader
+!/GodotPrototype/**/*.gdshader.uid
+!/GodotPrototype/**/*.tscn
+!/GodotPrototype/project.godot
+!/GodotPrototype/export_presets.cfg
+/GodotPrototype/.godot/
+/GodotPrototype/work/
+.godot/
+__pycache__/
+build/
+*.pck
+*.exe
+*.dll
+*.pdb
+*.log
+*.sav
+.env
+.env.*
+!.env.example
+
+# Local PC installations and external conversion tools.
+/Common/
+/Levels/
+/external/
+/work/**
+!/work/reverse/
+!/work/reverse/*.py
+!/work/reverse/*.gd
