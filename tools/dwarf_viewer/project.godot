@@ -1,0 +1,14 @@
+config_version=5
+
+[application]
+config/name="Балин, Кили и Фили"
+run/main_scene="res://gallery.tscn"
+
+[display]
+window/size/viewport_width=1060
+window/size/viewport_height=560
+window/stretch/mode="canvas_items"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
