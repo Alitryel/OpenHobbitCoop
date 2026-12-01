@@ -1,5 +1,6 @@
 extends Node3D
 
+const LanguageSettings := preload("res://campaign/interface/language_settings.gd")
 const PORT := 40100
 const MAX_PLAYERS := 4
 const PLAYER_SCENE := preload("res://player.tscn")
@@ -86,7 +87,8 @@ func _bag_end_subtitle(cue: String) -> String:
 	var line: Array = subtitles[cue]
 	var timing := RegEx.new()
 	timing.compile("<[0-9.]+>")
-	return str(line[1]) + ": " + timing.sub(str(line[0]), "", true).replace("  ", " ").strip_edges()
+	var body := timing.sub(str(line[0]), "", true).replace("  ", " ").strip_edges()
+	return LanguageSettings.speaker(str(line[1])) + ": " + LanguageSettings.subtitle(body,cue)
 
 func _ready() -> void:
 	_build_world()
@@ -519,7 +521,7 @@ func _begin_intro_sequence() -> void:
 	_intro_camera.global_position = Vector3(0.0, 2.8, 30.0)
 	_objective.text = "Задача: взять посох из сундука"
 	_status.text = "Локация: Hobbiton · Bag End · вступление"
-	_show_dialogue("Гэндальф приближается к дому Бильбо…")
+	_show_dialogue(LanguageSettings.subtitle("Гэндальф приближается к дому Бильбо…"))
 	_update_intro_camera()
 
 func _update_intro_sequence(delta: float) -> void:
@@ -745,9 +747,9 @@ func _finish_intro_sequence() -> void:
 	_objective.text = "Задача: взять посох из сундука"
 	_status.text = "Начало: найдите сундук в боковой комнате"
 
-func _show_dialogue(text: String) -> void:
+func _show_dialogue(text: String, _id := "") -> void:
 	if _dialogue_panel:
-		_dialogue_panel.visible = true
+		_dialogue_panel.visible = LanguageSettings.subtitles_enabled()
 	if _dialogue_label:
 		_dialogue_label.text = text
 

@@ -1,5 +1,6 @@
 extends "res://ch01_world.gd"
 
+const LanguageSettings := preload("res://campaign/interface/language_settings.gd")
 const STORY := preload("res://campaign/ch02_data/story.json")
 const MAP := preload("res://campaign/ch02_data/world.json")
 const FILMS := preload("res://campaign/ch02_data/cinemas.json")
@@ -17,6 +18,7 @@ var combat:=preload("res://campaign/ch02_combat.gd").new()
 var voice:=AudioStreamPlayer.new()
 var warning_subtitle:=false
 var subtitle:=Label.new()
+var spoken_caption:=preload("res://campaign/interface/spoken_cue.gd").new()
 var speaker_name: Label
 var events:Node3D
 var _local:Node3D
@@ -95,8 +97,7 @@ func _ready() -> void:
 	subtitle.vertical_alignment=VERTICAL_ALIGNMENT_BOTTOM
 	subtitle.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	subtitle.add_theme_font_override("font",preload("res://campaign/interface/hobbit.fnt"))
-	subtitle.visible=bool(preload("res://campaign/interface/folio.gd").preferences().get_value("display","subtitles",true))
-	speaker_name.visible = subtitle.visible
+	spoken_caption.bind(self,voice,subtitle,speaker_name)
 	subtitle.add_theme_font_size_override("font_size",18)
 	subtitle.add_theme_constant_override("outline_size",6)
 	_climate.background_mode=Environment.BG_COLOR
@@ -338,22 +339,11 @@ func troll_music(alerted:bool) -> void:
 
 func _cue(key:String,offset:=0.) -> void:
 	warning_subtitle=false
-	var dialogue:Array=STORY.data.subtitles.get(key,[])
-	subtitle.text = "" if dialogue.is_empty() else str(dialogue[0])
-	speaker_name.text = "" if dialogue.is_empty() else str(dialogue[1])
-	var path:="res://campaign/ch02_data/voice/"+key+".ogg"
-	voice.stop()
-	if ResourceLoader.exists(path): voice.stream=load(path)
-	elif FileAccess.file_exists(path):voice.stream=AudioStreamOggVorbis.load_from_file(path)
-	else:return
-	if offset<voice.stream.get_length(): voice.play(offset)
-	else: _clear_voice()
+	spoken_caption.play(key,STORY.data.subtitles.get(key,[]),"res://campaign/ch02_data/voice/"+key+".ogg",offset)
 
 func _clear_voice() -> void:
 	warning_subtitle=false
-	voice.stop()
-	subtitle.text=""
-	speaker_name.text=""
+	spoken_caption.clear()
 
 func _close_film(members:Dictionary={}) -> Dictionary:
 	if not _queued.is_empty():

@@ -31,6 +31,23 @@ python -m unittest discover -s tests -p "test_*.py"
 
 Для первого запуска полной кампании потребуются модели, анимации, карты, звуковые библиотеки и таблицы событий. Их перечень хранится в [asset_paths.txt](tools/asset_paths.txt). Единая процедура создания всего перечня с чистой установки PC-игры пока находится в разработке. Отдельные конвертеры разработчиков лежат в [work/reverse](work/reverse/).
 
+## Английская озвучка и субтитры
+
+У готовых сборок обе дорожки уже входят в пакет. Для сборки из исходников голоса и субтитры можно импортировать независимо. Во время игры настройки каждого участника хранятся на его компьютере.
+
+Для озвучки нужны оригинальные английские PC-банки `DX_*.AUDIOPKG`, Audiopkg Manager из HMCT, .NET 8 и FFmpeg с libvorbis. Передайте каталог с английскими банками либо индекс DFS, содержащий эти банки, вместе с соответствующим файлом `.000` рядом. Набор для пяти доступных глав включает `DX_CHDW_PC`, `DX_CH01_PC`, `DX_CH02_PC`, `DX_CH02A_PC`, `DX_CH04_PC` и одну реплику из `DX_CH08_PC`. Параметры `--dotnet` и `--ffmpeg` позволяют задать пути к программам.
+
+Для субтитров нужны английские и русские таблицы из `Common/SUBTITLES/ENG` и `Common/SUBTITLES/RUS`. Используйте корень установки, содержащей оба каталога.
+
+```sh
+python tools/import_english_voices.py --english "/path/to/English/COMMON/AUDIO" --decoder "/path/to/HMCT/tools/Audiopkg Manager/audiopkg.dll" --project GodotPrototype
+python tools/import_subtitles.py "/path/to/The Hobbit" --project GodotPrototype
+```
+
+Первая команда помещает 404 аудиофайла и данные движения рта 14 реплик в `GodotPrototype/localization/en/`. Вторая создаёт `GodotPrototype/localization/en_subtitles.json`. Для переноса готовых ресурсов на другую машину используйте описанный ниже импорт по манифесту.
+
+После подготовки ресурсов проверьте первый запуск и сохранение языков командой `python tools/test_languages.py --godot godot`.
+
 ## Запуск кода из клона с локальным экспортом порта
 
 ```sh

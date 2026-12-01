@@ -8,7 +8,7 @@ A fan-made co-op port of **The Hobbit** (PC, 2003) built with **Godot 4.7.2**. U
 
 ## Play the Windows prototype
 
-Download **Hobbiton-Coop-Shire.exe** for the campaign or **Hobbiton-Coop-Debug.exe** to switch characters from the inventory. Run either EXE directly on 64-bit Windows. The game has Russian menus, text and voices. [Download the Windows builds](https://github.com/Alitryel/OpenHobbitCoop/releases/latest)
+Download **Hobbiton-Coop-Shire.exe** for the campaign or **Hobbiton-Coop-Debug.exe** to switch characters from the inventory. Run either EXE directly on 64-bit Windows. Before the first movie, choose Russian or English voices and independently select Russian, English or no subtitles. Menus and the journal are in Russian. You can change languages from Settings, the Esc pause menu or directly with F10 during dialogue. Each co-op player has their own settings. [Download the Windows builds](https://github.com/Alitryel/OpenHobbitCoop/releases/latest)
 
 For solo play, choose **Новая игра** (New Game). For co-op, open **Совместная игра** (Co-op). The host chooses **Создать лобби** (Host a lobby), picks a chapter or save, and starts with **Начать путешествие** (Start the journey). Guests choose **Подключиться** (Join) and enter the host's address. The default port is **UDP 40100**.
 

@@ -1,5 +1,6 @@
 extends Node3D
 ## Runtime events whose original CH02_GLOBALS links start enabled.
+const LanguageSettings := preload("res://campaign/interface/language_settings.gd")
 const SOURCE := preload("res://campaign/ch02_data/events.json")
 const STORY := preload("res://campaign/ch02_data/story.json")
 const SCALE := 0.017
@@ -18,12 +19,12 @@ var _rendered := {}
 var _sounds := {}
 var _panel := PanelContainer.new()
 var _label := Label.new()
-var _show_subtitles := bool(preload("res://campaign/interface/folio.gd").preferences().get_value("display","subtitles",true))
 var _voice := AudioStreamPlayer.new()
 var _light_material := StandardMaterial3D.new()
 var _flash := DirectionalLight3D.new()
 
 func _ready() -> void:
+	add_to_group("spoken_language_observers")
 	for key: String in SOURCE.data.timers:
 		_timers[key]=float(SOURCE.data.timers[key])
 	var overlay:=CanvasLayer.new()
@@ -125,20 +126,20 @@ func _fire(key: String) -> void:
 	if row.has("overlay"):_show_notice(row.overlay)
 
 func _sound(id: String) -> AudioStream:
-	if not _sounds.has(id):
-		var path:="res://campaign/ch02_data/voice/"+id+".ogg"
-		if ResourceLoader.exists(path):_sounds[id]=load(path)
-		elif FileAccess.file_exists(path):_sounds[id]=AudioStreamOggVorbis.load_from_file(path)
-		else:_sounds[id]=null
-	return _sounds[id]
+	var path:=LanguageSettings.voice_path("res://campaign/ch02_data/voice/"+id+".ogg")
+	if not _sounds.has(path):
+		if ResourceLoader.exists(path):_sounds[path]=load(path)
+		elif FileAccess.file_exists(path):_sounds[path]=AudioStreamOggVorbis.load_from_file(path)
+		else:_sounds[path]=null
+	return _sounds[path]
 
 func _show_notice(id: String) -> void:
 	var seconds:=5.0
 	if SOURCE.data.overlays.has(id):
 		seconds=SOURCE.data.overlays[id].seconds
 	elif STORY.data.subtitles.has(id):
-		var sound:=_sound(id)
-		if sound:seconds=sound.get_length()
+		var length := LanguageSettings.shared_voice_duration("res://campaign/ch02_data/voice/"+id+".ogg")
+		if length>0.:seconds=length
 	else:return
 	_notice={"id":id,"from":_clock,"until":_clock+seconds}
 	_present_notice()
@@ -154,6 +155,21 @@ func _present_notice() -> void:
 	if _shown==id:return
 	_shown=id
 	_voice.stop()
+	_paint_notice(id)
+	if not SOURCE.data.overlays.has(id):
+		_play_notice(id)
+
+func _play_notice(id: String) -> void:
+	_voice.stream=_sound(id)
+	var offset := maxf(0.0,_visual_clock-float(_notice.from))
+	if _voice.stream and offset<_voice.stream.get_length():_voice.play(offset)
+
+func refresh_spoken_language() -> void:
+	if _shown.is_empty() or SOURCE.data.overlays.has(_shown):return
+	_paint_notice(_shown)
+	if _voice.stream!=_sound(_shown):_play_notice(_shown)
+
+func _paint_notice(id: String) -> void:
 	if SOURCE.data.overlays.has(id):
 		var text: String=SOURCE.data.overlays[id].message
 		# The console glyphs in the localized string map to the actual PC input actions.
@@ -162,10 +178,9 @@ func _present_notice() -> void:
 		_label.text=text
 	else:
 		var line: Array=STORY.data.subtitles[id]
-		_label.text=(str(line[1])+": " if line[1] else "")+str(line[0])
-		_voice.stream=_sound(id)
-		if _voice.stream:_voice.play(maxf(0.0,_visual_clock-float(_notice.from)))
-	_panel.visible = SOURCE.data.overlays.has(id) or _show_subtitles
+		var body:=LanguageSettings.subtitle(str(line[0]),id)
+		_label.text=(LanguageSettings.speaker(str(line[1]))+": " if line[1] and not body.is_empty() else "")+body
+	_panel.visible = not _label.text.is_empty()
 
 func _strike(id: String) -> void:
 	_lights[id]=_clock

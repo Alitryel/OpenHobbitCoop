@@ -431,6 +431,14 @@ func _mission_cinema() -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if not hud or connecting or room.pending or not chapter_end.phase.is_empty(): return
 	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_F10 and not (satchel.visible or hud.lobby.visible or hud.journal.visible or hud.chapter_menu.visible or hud.pause_menu.visible):
+			var local_player = players.get(multiplayer.get_unique_id())
+			if local_player:
+				local_player.menu_open = true
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			hud.open_languages(true)
+			get_viewport().set_input_as_handled()
+			return
 		if cinema_party.handle_key(event.keycode):return
 		var p=players.get(multiplayer.get_unique_id())
 		if event.keycode==KEY_F3:
@@ -610,11 +618,15 @@ func _process(delta: float) -> void:
 	else:
 		hud.enemy_vitals.follow(delta,mission,ranged.locked,player,get_viewport().get_camera_3d())
 	if chapter_id == "ch00":
+		var id: String = mission.film.speech.sample
 		var line: String = mission.film.speech.caption if cinematic else ""
+		if cinematic and mission.phase=="battle_intro" and mission._voice.playing:
+			id="GOBLIN_08_05"
+			line=mission.film.speech.CAPTIONS.data[id]
 		if line != prologue_line:
 			prologue_line = line
-			if line.is_empty(): hud.dialogue.hide()
-			else: hud.show_line(line)
+			if line.is_empty(): hud.clear_line()
+			else: hud.show_line(line,id)
 	if cinematic!=previous_cinema:
 		previous_cinema=cinematic
 		hud.set_cinematic(cinematic)

@@ -66,8 +66,7 @@ func _ready() -> void:
 	subtitle.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	subtitle.add_theme_font_override("font",preload("res://campaign/interface/hobbit.fnt"))
 	subtitle.add_theme_constant_override("outline_size",5)
-	subtitle.visible=bool(preload("res://campaign/interface/folio.gd").preferences().get_value("display","subtitles",true))
-	speaker_name.visible=subtitle.visible
+	spoken_caption.bind(self,voice,subtitle,speaker_name)
 	_climate.background_mode=Environment.BG_COLOR
 	_climate.background_color=Color("171925")
 	_climate.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
@@ -237,15 +236,8 @@ func _present()->void:
 	var lead:Node3D=actors_now.get(_speaker_peer,_local)
 	director.play({"cinema":_cinema,"speaker_role":_film_role},self,cast,lead,_elapsed)
 
-func _cue(key:String,offset:=0.)->void:
-	var row:Array=SUBS.data.get(key,[])
-	subtitle.text=str(row[0]) if not row.is_empty() else ""
-	speaker_name.text=str(row[1]) if row.size()>1 else ""
-	var path:="res://campaign/ch04_data/voice/"+key+".ogg"
-	voice.stop()
-	if ResourceLoader.exists(path):
-		voice.stream=load(path)
-		if offset<voice.stream.get_length():voice.play(offset)
+func _cue(key:String,offset:=0.) -> void:
+	spoken_caption.play(key,SUBS.data.get(key,[]),"res://campaign/ch04_data/voice/"+key+".ogg",offset)
 
 func _close_film(_members:Dictionary={})->Dictionary:
 	var title:=_cinema

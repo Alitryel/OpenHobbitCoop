@@ -1,5 +1,6 @@
 extends Node
 ## The server owns one ballot per authored take, and counts only peers in its audience.
+const LanguageSettings := preload("res://campaign/interface/language_settings.gd")
 const SKIPS:=["skip","skip_intro","finish_gandalf","skip_finale","skip_side","skip_line"]
 var game
 var generation:=0
@@ -110,8 +111,8 @@ func _next_side()->void:
 		else:
 			var id:=str(line.voices[0]).to_upper()
 			var path:="res://ch01_voice/"+id+".ogg"
-			var stream:=load(path) as AudioStream if id.is_valid_identifier() and ResourceLoader.exists(path) else null
-			side.duration=maxf(2.2,stream.get_length()+.25) if stream else clampf(str(line.lines[0]).length()/16.,2.6,11.)
+			var seconds := LanguageSettings.shared_voice_duration(path) if id.is_valid_identifier() else 0.0
+			side.duration=maxf(2.2,seconds+.25) if seconds>0.0 else clampf(str(line.lines[0]).length()/16.,2.6,11.)
 		if game.actors.set_resident_conversation(str(line.get("speaker_guid","")),side.start,side.duration):
 			schedule_changed = true
 	if schedule_changed: game._share_story()

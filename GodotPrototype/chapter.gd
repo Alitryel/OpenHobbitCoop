@@ -4,6 +4,8 @@ const ChapterPlayer = preload("res://chapter_player.gd")
 var shire_lighting := preload("res://ch01_world/lighting.gd").new()
 
 const ChapterHUD = preload("res://chapter_hud.gd")
+const SpokenCue := preload("res://campaign/interface/spoken_cue.gd")
+var _feedback_voice := ""
 const EXTERIOR_OFFSET := Vector3(1600, 0, 0)
 const SAVE_PATH := preload("res://campaign/interface/entry.gd").SAVE_PATH
 const INDOORS := "bag_end"
@@ -115,6 +117,7 @@ func _ready() -> void:
 	cinema_party.name="CinemaParty"
 	add_child(cinema_party)
 	add_child(voice)
+	add_to_group("spoken_language_observers")
 	add_child(_bilbo_opening_voice)
 	add_child(preload("res://ch01_talk_marker.gd").new())
 	var timing := RegEx.new()
@@ -225,15 +228,16 @@ func _build_ui() -> void:
 	_update_location()
 
 func _notice(message: String) -> void:
+	_feedback_voice=""
 	feedback = message
 	feedback_time = clampf(1.6 + message.length()/16.,4.,10.)
 	_status.text = message
 
-func _show_dialogue(message: String) -> void:
-	hud.show_line(message)
+func _show_dialogue(message: String, id := "") -> void:
+	hud.show_line(message,id)
 
 func _hide_dialogue() -> void:
-	hud.dialogue.hide()
+	hud.clear_line()
 
 func _update_location() -> void:
 	location_text = "Бэг-Энд" if _in_bag_end else "Хоббитон"
@@ -408,7 +412,7 @@ func _play_intro_cue() -> void:
 		_hide_dialogue()
 		return
 	var cue: Dictionary = cues[latest]
-	_show_dialogue(("Бильбо: " if cue.actor == "bilbo" else "Гэндальф: ") + str(subtitles.get(cue.id, "")))
+	_show_dialogue(("Бильбо: " if cue.actor == "bilbo" else "Гэндальф: ") + str(subtitles.get(cue.id, "")),cue.id)
 
 func _finish_intro_sequence() -> void:
 	if players.has(1):
@@ -437,16 +441,14 @@ func _start_gandalf_conversation() -> void:
 	var sample := str(scene.dialogue_sample).to_upper()
 	_conversation_lines = ["Гэндальф: " + str(subtitles.get(sample,""))]
 	var viewing:bool=zones.get(multiplayer.get_unique_id())==INDOORS
-	_conversation_line_duration=float(scene.duration)
-	if viewing: _conversation_line_duration=maxf(_conversation_line_duration,_play_voice(sample))
-	else:
-		var file := "res://ch01_voice/"+sample+".ogg"
-		if ResourceLoader.exists(file): _conversation_line_duration=maxf(_conversation_line_duration,(load(file) as AudioStream).get_length())
+	var path := "res://ch01_voice/"+sample+".ogg"
+	_conversation_line_duration=maxf(float(scene.duration),LanguageSettings.shared_voice_duration(path))
+	if viewing: _play_voice(sample)
 	_place_gandalf_listener(conversation_peer)
 	_gandalf.rotation.y = deg_to_rad(float(_opening_source.scene.gandalf.rotation[1]) + 180.0)
 	_stage_bag_cast(conversation_peer)
 	if not viewing:return
-	_show_dialogue(_conversation_lines[0])
+	_show_dialogue(_conversation_lines[0],sample)
 	hud.set_cinematic(true)
 	conversation_camera = Camera3D.new()
 	conversation_camera.near = 0.035
@@ -510,6 +512,24 @@ func _end_gandalf_take() -> void:
 	_share_story()
 	_update_zone_objective()
 
+func _ambient_caption(key: String) -> String:
+	var body := LanguageSettings.subtitle(str(subtitles[key]),key)
+	if body.is_empty():return ""
+	return LanguageSettings.speaker(str(quests.CATALOG.data.subtitles[key][1]))+": "+body
+
+func refresh_spoken_language() -> void:
+	var front_id := str(voice.get_meta("dialogue_id",""))
+	var active:bool = not front_id.is_empty() and (_intro_active or _conversation_active or hud._source_cue==front_id or _feedback_voice==front_id)
+	_switch_chapter_voice(voice,active)
+	_switch_chapter_voice(_bilbo_opening_voice,_intro_active)
+	if feedback_time>0.0 and not _feedback_voice.is_empty():
+		feedback=_ambient_caption(_feedback_voice)
+		_status.text=feedback
+
+func _switch_chapter_voice(player:AudioStreamPlayer, active:bool) -> void:
+	var offset:=maxf(0.0,level_time-float(player.get_meta("dialogue_start",level_time))) if active and local_audio else -1.0
+	SpokenCue.switch_track(player,offset)
+
 func _play_voice(id: String, offset := 0.0) -> float:
 	return _play_line_on(voice, id, offset)
 
@@ -517,9 +537,11 @@ func _play_line_on(speaker: AudioStreamPlayer, id: String, offset: float) -> flo
 	speaker.stop()
 	if not id.is_valid_identifier():
 		return 0.0
-	var path := "res://ch01_voice/" + id.to_upper() + ".ogg"
+	var path := LanguageSettings.voice_path("res://ch01_voice/" + id.to_upper() + ".ogg")
 	if not ResourceLoader.exists(path):
 		return 0.0
+	speaker.set_meta("dialogue_id",id.to_upper())
+	speaker.set_meta("dialogue_start",level_time-offset)
 	speaker.stream = load(path)
 	if local_audio and offset < speaker.stream.get_length():
 		speaker.play(offset)
@@ -534,8 +556,12 @@ func _next_line() -> void:
 		return
 	var line := str(dialogue_lines[dialogue_at])
 	var id := str(dialogue_voices[dialogue_at]) if dialogue_at < dialogue_voices.size() else ""
-	_show_dialogue(line)
-	dialogue_time = maxf(2.2, _play_voice(id) + 0.25) if id != "" else clampf(line.length() / 16.0, 2.6, 11.0)
+	_show_dialogue(line,id)
+	if id.is_valid_identifier():
+		_play_voice(id)
+		dialogue_time=maxf(2.2,LanguageSettings.shared_voice_duration("res://ch01_voice/"+id.to_upper()+".ogg")+.25)
+	else:
+		dialogue_time=clampf(line.length()/16.0,2.6,11.0)
 	dialogue_at += 1
 
 func _close_menu() -> void:
@@ -1102,8 +1128,11 @@ func action_result(result: Dictionary) -> void:
 		return
 	lockpick.result_event(result)
 	if result.has("ambient_voice"):
-		_play_voice(result.ambient_voice)
-		_notice(result.text)
+		var key: String = result.ambient_voice
+		_play_voice(key)
+		var message := _ambient_caption(key)
+		_notice(message)
+		_feedback_voice=key
 		return
 	if result.has("lock_outcome") and not result.has("text"):return
 	ambience.on_action(result)
@@ -1140,7 +1169,7 @@ func present_shared_side(result:Dictionary, lead:int, offset:float, role:String)
 		dialogue_lines=result.lines
 		dialogue_voices=result.voices
 		dialogue_at=1
-		_show_dialogue(str(dialogue_lines[0]))
+		_show_dialogue(str(dialogue_lines[0]),str(dialogue_voices[0]))
 		if not str(dialogue_voices[0]).is_empty():_play_voice(dialogue_voices[0],offset)
 	local.menu_open=true
 	hud.set_cinematic(true)
@@ -1158,8 +1187,11 @@ func _side_cue(id: String, offset:=0.) -> void:
 		_hide_dialogue()
 		return
 	var line: Array = quests.CATALOG.data.subtitles.get(id.to_upper(),[])
+	var body := str(subtitles.get(id.to_upper(),""))
 	if not line.is_empty():
-		_show_dialogue((str(line[1]) + ": " if line[1] else "") + str(subtitles.get(id.to_upper(),"")))
+		_show_dialogue((str(line[1]) + ": " if line[1] else "") + body,id)
+	else:
+		_show_dialogue("",id)
 
 func _side_finished() -> void:
 	if not is_inside_tree() or closing or not is_instance_valid(hud):return
@@ -2022,9 +2054,9 @@ func _sample_bag_faces() -> void:
 			if index < 0: continue
 			var cue: Dictionary = OPENING.data.voices[index]
 			var rig: Skeleton3D = wizard_motion.skeleton if actor == "gandalf" else actor_motion[1].skeleton
-			_dialogue_faces[actor].apply(rig,BAG_END_FACES.data.poses[actor],BAG_END_FACES.data.voices[cue.id],frame-int(cue.frame))
+			_dialogue_faces[actor].apply(rig,BAG_END_FACES.data.poses[actor],LanguageSettings.voice_envelope(cue.id,BAG_END_FACES.data.voices[cue.id]),frame-int(cue.frame))
 	elif _conversation_active and voice.stream:
 		var sample := voice.stream.resource_path.get_file().get_basename().to_upper()
 		if not BAG_END_FACES.data.voices.has(sample): return
-		_dialogue_faces.gandalf.apply(wizard_motion.skeleton,BAG_END_FACES.data.poses.gandalf,BAG_END_FACES.data.voices[sample],floori(_conversation_elapsed*30.0+0.00001))
+		_dialogue_faces.gandalf.apply(wizard_motion.skeleton,BAG_END_FACES.data.poses.gandalf,LanguageSettings.voice_envelope(sample,BAG_END_FACES.data.voices[sample]),floori(_conversation_elapsed*30.0+0.00001))
 

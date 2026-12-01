@@ -1,15 +1,18 @@
 extends Control
 
 const Folio := preload("res://campaign/interface/folio.gd")
+const Languages := preload("res://campaign/interface/language_settings.gd")
+const LanguagePage := preload("res://campaign/interface/language_page.gd")
 const CAMPAIGN := "res://campaign/campaign.tscn"
 const Entry:=preload("res://campaign/interface/entry.gd")
 const SAVE_PATH:=Entry.SAVE_PATH
 var save_path:=SAVE_PATH
 const Travel:=preload("res://campaign/interface/travel.gd")
 const MOVIE:="res://campaign/interface/writing_desk.ogv"
-var wants_motion:=true
+var wants_motion:=false
 var entering := false
 var menu: VBoxContainer
+var language_page: VBoxContainer
 var desk_film := VideoStreamPlayer.new()
 
 func _ready() -> void:
@@ -33,7 +36,9 @@ func _ready() -> void:
 	desk_film.loop = true
 	desk_film.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	film_frame.add_child(desk_film)
-	_set_menu_motion(bool(prefs.get_value("display", "menu_motion", true)))
+	desk_film.hide()
+	if not Languages.needs_selection():
+		_set_menu_motion(bool(prefs.get_value("display", "menu_motion", true)))
 	var center := CenterContainer.new()
 	add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -66,7 +71,34 @@ func _ready() -> void:
 	_choice("Титры","credits")
 	_choice("Совместная игра","network")
 	_choice("Выход","exit")
-	(start if resume.disabled else resume).grab_focus()
+	if Languages.needs_selection():
+		_open_language(true)
+	else:
+		(start if resume.disabled else resume).grab_focus()
+
+func _open_language(first_run: bool) -> void:
+	if is_instance_valid(language_page):
+		return
+	menu.hide()
+	var page := LanguagePage.new()
+	language_page = page
+	menu.get_parent().add_child(page)
+	page.applied.connect(_close_language.bind(first_run))
+	page.cancelled.connect(_close_language.bind(first_run))
+	page.build(first_run)
+
+func _close_language(first_run: bool) -> void:
+	language_page.hide()
+	language_page.queue_free()
+	language_page = null
+	menu.show()
+	if first_run:
+		_set_menu_motion(bool(Folio.preferences().get_value("display", "menu_motion", true)))
+		var resume := menu.get_node("Resume") as Button
+		(menu.get_node("New") if resume.disabled else resume).grab_focus()
+	else:
+		_choose("settings")
+
 
 func _set_menu_motion(enabled: bool) -> void:
 	wants_motion=enabled
@@ -128,13 +160,14 @@ func _choose(action: String) -> void:
 			slider.value_changed.connect(func(value: float):
 				Folio.apply_volume(value)
 				Folio.save_preference("audio","volume",value))
-			var subtitles := CheckButton.new()
-			subtitles.text = "Субтитры"
-			subtitles.add_theme_font_override("font",Folio.FACE)
-			subtitles.button_pressed = bool(prefs.get_value("display","subtitles",true))
-			choices.add_child(subtitles)
-			subtitles.toggled.connect(func(active: bool):
-				Folio.save_preference("display","subtitles",active))
+			var languages := Button.new()
+			languages.name = "Languages"
+			languages.text = "Озвучка и субтитры / Languages"
+			Folio.button(languages)
+			choices.add_child(languages)
+			languages.pressed.connect(func():
+				dialog.hide()
+				_open_language(false))
 			var motion := CheckButton.new()
 			motion.text = "Анимация главного меню"
 			motion.add_theme_font_override("font", Folio.FACE)

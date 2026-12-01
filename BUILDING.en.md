@@ -31,6 +31,23 @@ python -m unittest discover -s tests -p "test_*.py"
 
 Running all the chapters available in the port also requires models, animations, maps, sound libraries, and event tables. A single procedure that reproduces every file from a clean PC installation is still in development. [Required asset paths](tools/asset_paths.txt) · [Individual converters](work/reverse/)
 
+## English voice and subtitle assets
+
+The release builds include both voice tracks. For source builds, import voice and subtitle assets separately. Each player's preferences are stored locally.
+
+For the voices, you need original English PC dialogue banks (`DX_*.AUDIOPKG`), the HMCT Audiopkg Manager, .NET 8, and FFmpeg with libvorbis. Supply the directory containing the English banks or a DFS index containing those banks with its matching `.000` alongside it. The five playable chapters use `DX_CHDW_PC`, `DX_CH01_PC`, `DX_CH02_PC`, `DX_CH02A_PC`, `DX_CH04_PC` and one line from `DX_CH08_PC`. You can specify executable paths with `--dotnet` and `--ffmpeg`.
+
+For subtitles, use a PC data directory that includes the English and Russian tables under `Common/SUBTITLES/ENG` and `Common/SUBTITLES/RUS`.
+
+```sh
+python tools/import_english_voices.py --english "/path/to/English/COMMON/AUDIO" --decoder "/path/to/HMCT/tools/Audiopkg Manager/audiopkg.dll" --project GodotPrototype
+python tools/import_subtitles.py "/path/to/The Hobbit" --project GodotPrototype
+```
+
+The first command writes 404 audio clips and mouth-animation data for 14 lines to `GodotPrototype/localization/en/`. The second creates `GodotPrototype/localization/en_subtitles.json`. To transfer prepared assets to another machine, use the manifest-based import below.
+
+After preparing the assets, check first launch and language persistence with `python tools/test_languages.py --godot godot`.
+
 ## Run your checkout with an existing build of the port
 
 ```sh

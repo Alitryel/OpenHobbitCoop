@@ -1,5 +1,6 @@
 extends "res://ch01_world.gd"
 ## CH02A. Both inventory pedestals and the final lock belong to the party.
+const LanguageSettings := preload("res://campaign/interface/language_settings.gd")
 const MAP := preload("res://campaign/ch02a_data/world.json")
 const STORY := preload("res://campaign/ch02a_data/story.json")
 const FILMS := preload("res://campaign/ch02a_data/cinemas.json")
@@ -20,6 +21,7 @@ var events: Node
 var sound:=preload("res://campaign/ch02a_sound.gd").new()
 var voice:=AudioStreamPlayer.new()
 var subtitle:=Label.new()
+var spoken_caption:=preload("res://campaign/interface/spoken_cue.gd").new()
 var speaker_name:Label
 var flags := {}
 var loot := {"courage":0,"silver":0}
@@ -92,8 +94,7 @@ func _ready() -> void:
 	subtitle.add_theme_font_override("font",preload("res://campaign/interface/hobbit.fnt"))
 	subtitle.add_theme_font_size_override("font_size",19)
 	subtitle.add_theme_constant_override("outline_size",5)
-	subtitle.visible=bool(folio.preferences().get_value("display","subtitles",true))
-	speaker_name.visible=subtitle.visible
+	spoken_caption.bind(self,voice,subtitle,speaker_name)
 	_door_rest=get_object(DOOR_MESH).transform
 	for code:String in STORY.data.platforms:
 		_platforms[code]=[]
@@ -353,19 +354,10 @@ func set_local_player(player:Node3D) -> void:
 	_present()
 
 func _cue(key:String,offset:=0.) -> void:
-	var words:Array=STORY.data.subtitles.get(key,[])
-	subtitle.text=str(words[0]) if words.size()>0 else ""
-	speaker_name.text=str(words[1]) if words.size()>1 else ""
-	voice.stop()
-	var path:="res://campaign/ch02a_data/voice/"+key+".ogg"
-	if ResourceLoader.exists(path):
-		voice.stream=load(path)
-		if offset<voice.stream.get_length():voice.play(offset)
+	spoken_caption.play(key,STORY.data.subtitles.get(key,[]),"res://campaign/ch02a_data/voice/"+key+".ogg",offset)
 
 func _stop_voice() -> void:
-	voice.stop()
-	subtitle.text=""
-	speaker_name.text=""
+	spoken_caption.clear()
 
 func _finish_film() -> Dictionary:
 	var title:=_cinema

@@ -1,5 +1,6 @@
 extends Node3D
 
+const LanguageSettings := preload("res://campaign/interface/language_settings.gd")
 const Stage := preload("res://campaign/ch00_stage.gd")
 const Cinema := preload("res://campaign/ch00_cinema.gd")
 const Melee := preload("res://campaign/ch00_melee.gd")
@@ -54,7 +55,11 @@ var _bow_fired := false
 var _music_cue := ""
 var _battle_voice := false
 
+func refresh_spoken_language() -> void:
+	preload("res://campaign/interface/spoken_cue.gd").switch_track(_voice)
+
 func _ready() -> void:
+	add_to_group("spoken_language_observers")
 	stage = Stage.new()
 	add_child(stage)
 	lookout.bind(stage)
@@ -67,7 +72,7 @@ func _ready() -> void:
 	_ambience.stream.loop = true
 	_ambience.volume_db = -10.0
 	_music.volume_db = -7.0
-	_voice.stream = preload("res://campaign/ch00/audio/goblin_08_05.ogg")
+	_voice.stream = load(LanguageSettings.voice_path("res://campaign/ch00/audio/goblin_08_05.ogg"))
 	var link: Dictionary = DATA.data.rules.Link4
 	for index in int(link["LinkTriggerCount4:d"]):
 		var trigger := int(link["LinkTriggerIndex4-%d:d" % index])

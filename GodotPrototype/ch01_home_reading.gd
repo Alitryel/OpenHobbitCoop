@@ -1,5 +1,6 @@
 extends Node
 ## Native Bag End photographs and the private reading UI. Only bookmarks travel over ENet.
+const LanguageSettings := preload("res://campaign/interface/language_settings.gd")
 const Folio=preload("res://campaign/interface/folio.gd")
 const Spread=preload("res://campaign/interface/home_folio.gd")
 const FAMILY:="CA3DDD11_C437D400"
@@ -36,6 +37,7 @@ func setup(chapter)->void:
 	game=chapter
 	name="HomeReading"
 	game.add_child(self)
+	add_to_group("spoken_language_observers")
 	var book:AcceptDialog=game.hud.journal
 	game.hud.add_child(desk_view)
 	book.add_child(journal_view)
@@ -206,15 +208,25 @@ func present(result:Dictionary)->void:
 		return
 	film=result.photo
 	var cue:Dictionary=game.quests._cinema(film)
-	var voice:String=cue.voices[0]
-	caption.text="Бильбо: "+str(game.subtitles[voice]) if game.hud.subtitles_enabled else ""
-	narration.stream=load("res://ch01_voice/"+voice+".ogg")
 	elapsed=0.
-	duration=narration.stream.get_length()+.7
+	_portrait_line(str(cue.voices[0]),true)
 	preview.render_target_update_mode=SubViewport.UPDATE_ALWAYS
 	portrait.popup_centered_clamped(Vector2i(900,540),.94)
 	_shot()
-	if game.local_audio:narration.play()
+
+func _portrait_line(voice:String, start:bool) -> void:
+	var body:=LanguageSettings.subtitle(str(game.subtitles.get(voice,"")),voice)
+	caption.text=LanguageSettings.speaker("Бильбо")+": "+body if not body.is_empty() else ""
+	var path:=LanguageSettings.voice_path("res://ch01_voice/"+voice+".ogg")
+	if not start and narration.stream and narration.stream.resource_path==path:return
+	narration.stream=load(path)
+	duration=narration.stream.get_length()+.7
+	if game.local_audio and elapsed<narration.stream.get_length():narration.play(elapsed)
+
+func refresh_spoken_language() -> void:
+	if film.is_empty() or not portrait.visible:return
+	var cue:Dictionary=game.quests._cinema(film)
+	_portrait_line(str(cue.voices[0]),false)
 
 func _process(delta:float)->void:
 	if not _from_world:return
