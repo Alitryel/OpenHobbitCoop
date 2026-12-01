@@ -19,7 +19,7 @@ def constant(script, name, brackets):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="Also verify the published README figure")
+    parser.add_argument("--check", action="store_true", help="Also verify the figures in both published READMEs")
     args = parser.parse_args()
     project = ROOT / "GodotPrototype"
     campaign = project / "campaign"
@@ -38,8 +38,10 @@ def main():
     summary = f"{count}/{total} ({100 * count / total:.1f}%)"
     print("Selectable and implemented:", ", ".join(selected))
     print("Chapter coverage:", summary)
-    if args.check and summary not in (ROOT / "README.md").read_text(encoding="utf-8"):
-        sys.exit("Update chapter coverage and evidence in README.md")
+    if args.check:
+        for name in ("README.md", "README.en.md"):
+            if summary not in (ROOT / name).read_text(encoding="utf-8"):
+                sys.exit(f"Update chapter coverage and evidence in {name}")
 
 
 if __name__ == "__main__":
